@@ -94,7 +94,7 @@ class AppSettings:
     cookies_file: str = ""
     subtitles_enabled: bool = False
     subtitles_mode: str = "embed"      # "embed" | "srt"
-    subtitles_lang: str = "pt"
+    subtitles_lang: str = "en"
 
     def ensure_defaults(self) -> None:
         if not self.last_save_dir or not Path(self.last_save_dir).exists():

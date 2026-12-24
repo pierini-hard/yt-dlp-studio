@@ -59,8 +59,8 @@ if __name__ == "__main__":
         if sys.platform == "win32":
             ctypes.windll.user32.MessageBoxW(
                 0,
-                f"Ocorreu um erro ao iniciar o aplicativo:\n\n{err_text}",
-                "Erro - yt-dlp Studio",
+                f"An error occurred while starting the application:\n\n{err_text}",
+                "Error - yt-dlp Studio",
                 0x10,
             )
         raise

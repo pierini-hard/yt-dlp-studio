@@ -64,7 +64,7 @@ THUMB_W = 176
 THUMB_H = 99
 
 RESOLUTION_CHOICES: list[tuple[str, str]] = [
-    ("best", "Melhor disponível"),
+    ("best", "Best available"),
     ("2160", "2160p (4K)"),
     ("1440", "1440p (QHD)"),
     ("1080", "1080p (Full HD)"),
@@ -74,12 +74,12 @@ RESOLUTION_CHOICES: list[tuple[str, str]] = [
 ]
 
 COOKIES_CHOICES: list[tuple[str, str]] = [
-    ("none", "Cookies: Nenhum"),
+    ("none", "Cookies: None"),
     ("edge", "Cookies: Edge"),
     ("chrome", "Cookies: Chrome"),
     ("firefox", "Cookies: Firefox"),
     ("brave", "Cookies: Brave"),
-    ("file", "Cookies: Arquivo..."),
+    ("file", "Cookies: File..."),
 ]
 
 
@@ -104,18 +104,15 @@ def make_placeholder_thumbnail(state: str = "idle") -> QPixmap:
     painter.setPen(stroke_pen)
 
     if state == "loading":
-        # Three subtle minimal dots
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor("#4A4A57"))
         for dx in (-10.0, 0.0, 10.0):
             painter.drawEllipse(QPointF(cx + dx, cy), 2.2, 2.2)
     elif state == "error":
-        # Minimal circle with subtle exclamation line
         painter.drawEllipse(QPointF(cx, cy), 11.0, 11.0)
         painter.drawLine(QPointF(cx, cy - 4.5), QPointF(cx, cy + 1.0))
         painter.drawPoint(QPointF(cx, cy + 4.8))
     else:
-        # Subtle outlined media frame + minimal play triangle outline
         painter.drawRoundedRect(QRectF(cx - 16, cy - 11, 32, 22), 3, 3)
         tri = QPolygonF(
             [
@@ -234,8 +231,8 @@ class MainWindow(QMainWindow):
         if self.download_worker and self.download_worker.isRunning():
             reply = QMessageBox.question(
                 self,
-                "Download em andamento",
-                "Há um download em andamento. Deseja cancelá-lo e sair?",
+                "Download in progress",
+                "A download is currently in progress. Cancel it and quit?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -263,15 +260,15 @@ class MainWindow(QMainWindow):
         url_row.setSpacing(8)
 
         self.url_input = QLineEdit()
-        self.url_input.setPlaceholderText("Cole a URL do vídeo")
+        self.url_input.setPlaceholderText("Paste video URL")
         self.url_input.setClearButtonEnabled(True)
         self.url_input.textChanged.connect(self._on_url_text_changed)
         self.url_input.returnPressed.connect(self._on_url_return_pressed)
         url_row.addWidget(self.url_input, 1)
 
-        self.btn_paste = QPushButton("Colar")
+        self.btn_paste = QPushButton("Paste")
         self.btn_paste.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_paste.setToolTip("Colar da área de transferência")
+        self.btn_paste.setToolTip("Paste from clipboard")
         self.btn_paste.clicked.connect(self._on_paste_clicked)
         url_row.addWidget(self.btn_paste)
 
@@ -293,12 +290,12 @@ class MainWindow(QMainWindow):
         meta_col.setSpacing(4)
         meta_col.setContentsMargins(0, 2, 0, 2)
 
-        self.lbl_video_title = QLabel("Nenhum vídeo carregado")
+        self.lbl_video_title = QLabel("No video loaded")
         self.lbl_video_title.setObjectName("VideoTitle")
         self.lbl_video_title.setWordWrap(True)
         meta_col.addWidget(self.lbl_video_title)
 
-        self.lbl_video_channel = QLabel("Cole uma URL para inspecionar ou baixar diretamente.")
+        self.lbl_video_channel = QLabel("Paste a URL to inspect metadata or download directly.")
         self.lbl_video_channel.setObjectName("VideoMeta")
         self.lbl_video_channel.setWordWrap(True)
         meta_col.addWidget(self.lbl_video_channel)
@@ -313,7 +310,7 @@ class MainWindow(QMainWindow):
         self.lbl_video_specs.setVisible(False)
         info_bottom.addWidget(self.lbl_video_specs)
 
-        self.btn_retry_inspect = QPushButton("Tentar novamente")
+        self.btn_retry_inspect = QPushButton("Retry")
         self.btn_retry_inspect.setObjectName("GhostButton")
         self.btn_retry_inspect.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_retry_inspect.setVisible(False)
@@ -346,13 +343,13 @@ class MainWindow(QMainWindow):
         self.mode_group = QButtonGroup(self)
         self.mode_group.setExclusive(True)
 
-        self.btn_mode_video = QPushButton("Vídeo")
+        self.btn_mode_video = QPushButton("Video")
         self.btn_mode_video.setObjectName("SegmentButton")
         self.btn_mode_video.setCheckable(True)
         self.btn_mode_video.setChecked(True)
         self.btn_mode_video.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.btn_mode_audio = QPushButton("Áudio")
+        self.btn_mode_audio = QPushButton("Audio")
         self.btn_mode_audio.setObjectName("SegmentButton")
         self.btn_mode_audio.setCheckable(True)
         self.btn_mode_audio.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -376,7 +373,7 @@ class MainWindow(QMainWindow):
         self.combo_container.addItem("MP4", "mp4")
         self.combo_container.addItem("MKV", "mkv")
         self.combo_container.setMinimumWidth(84)
-        self.combo_container.setToolTip("MP4 (alta compatibilidade) ou MKV (streams originais)")
+        self.combo_container.setToolTip("MP4 (wide compatibility) or MKV (original streams)")
         self.combo_container.currentIndexChanged.connect(self._persist_ui_settings)
         format_row.addWidget(self.combo_container)
 
@@ -394,7 +391,7 @@ class MainWindow(QMainWindow):
         extras_row = QHBoxLayout()
         extras_row.setSpacing(12)
 
-        self.chk_subtitles = QCheckBox("Legendas")
+        self.chk_subtitles = QCheckBox("Subtitles")
         self.chk_subtitles.setCursor(Qt.CursorShape.PointingHandCursor)
         self.chk_subtitles.toggled.connect(self._on_subtitles_toggled)
         extras_row.addWidget(self.chk_subtitles)
@@ -404,7 +401,7 @@ class MainWindow(QMainWindow):
             self.combo_cookies.addItem(label, code)
         self.combo_cookies.setMinimumWidth(148)
         self.combo_cookies.setToolTip(
-            "Autenticação opcional via cookies para vídeos privados ou restritos"
+            "Optional cookie authentication for private or age-restricted videos"
         )
         self.combo_cookies.activated.connect(self._on_cookies_activated)
         extras_row.addWidget(self.combo_cookies)
@@ -419,14 +416,14 @@ class MainWindow(QMainWindow):
 
         opts_layout.addLayout(extras_row)
 
-        # 3c. Collapsible Subtitles Row (Flat, clean alignment)
+        # 3c. Collapsible Subtitles Row
         self.subtitles_frame = QWidget()
         self.subtitles_frame.setVisible(False)
         subs_layout = QHBoxLayout(self.subtitles_frame)
         subs_layout.setContentsMargins(0, 2, 0, 0)
         subs_layout.setSpacing(8)
 
-        lbl_sub_lang = QLabel("Idioma")
+        lbl_sub_lang = QLabel("Language")
         lbl_sub_lang.setObjectName("MutedLabel")
         subs_layout.addWidget(lbl_sub_lang)
 
@@ -435,8 +432,8 @@ class MainWindow(QMainWindow):
         subs_layout.addWidget(self.combo_sub_lang, 1)
 
         self.combo_sub_mode = QComboBox()
-        self.combo_sub_mode.addItem("Embutir no vídeo", "embed")
-        self.combo_sub_mode.addItem("Arquivo .srt separado", "srt")
+        self.combo_sub_mode.addItem("Embed in video", "embed")
+        self.combo_sub_mode.addItem("Separate .srt file", "srt")
         self.combo_sub_mode.currentIndexChanged.connect(self._persist_ui_settings)
         subs_layout.addWidget(self.combo_sub_mode)
 
@@ -453,19 +450,19 @@ class MainWindow(QMainWindow):
         adv_combos_row.setSpacing(8)
 
         self.combo_adv_video = QComboBox()
-        self.combo_adv_video.addItem("Vídeo: Automático", ("", False))
+        self.combo_adv_video.addItem("Video: Auto", ("", False))
         self.combo_adv_video.currentIndexChanged.connect(self._update_advanced_badge)
         adv_combos_row.addWidget(self.combo_adv_video, 1)
 
         self.combo_adv_audio = QComboBox()
-        self.combo_adv_audio.addItem("Áudio: Automático", "")
-        self.combo_adv_audio.addItem("Áudio: Sem áudio", "none")
+        self.combo_adv_audio.addItem("Audio: Auto", "")
+        self.combo_adv_audio.addItem("Audio: No audio", "none")
         self.combo_adv_audio.currentIndexChanged.connect(self._update_advanced_badge)
         adv_combos_row.addWidget(self.combo_adv_audio, 1)
 
-        self.btn_reset_adv = QPushButton("Redefinir")
+        self.btn_reset_adv = QPushButton("Reset")
         self.btn_reset_adv.setObjectName("GhostButton")
-        self.btn_reset_adv.setToolTip("Voltar para seleção automática")
+        self.btn_reset_adv.setToolTip("Revert to automatic stream selection")
         self.btn_reset_adv.clicked.connect(self._reset_advanced_selection)
         adv_combos_row.addWidget(self.btn_reset_adv)
 
@@ -473,7 +470,7 @@ class MainWindow(QMainWindow):
 
         self.table_streams = QTableWidget(0, 7)
         self.table_streams.setHorizontalHeaderLabels(
-            ["ID", "Tipo", "Resolução", "Ext", "Codec", "Bitrate", "Tamanho"]
+            ["ID", "Type", "Resolution", "Ext", "Codec", "Bitrate", "Size"]
         )
         self.table_streams.verticalHeader().setVisible(False)
         self.table_streams.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -499,7 +496,7 @@ class MainWindow(QMainWindow):
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
 
-        self.btn_download = QPushButton("Baixar")
+        self.btn_download = QPushButton("Download")
         self.btn_download.setObjectName("PrimaryButton")
         self.btn_download.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_download.setEnabled(False)
@@ -507,7 +504,7 @@ class MainWindow(QMainWindow):
         self.btn_download.clicked.connect(self._on_download_clicked)
         action_row.addWidget(self.btn_download, 1)
 
-        self.btn_cancel = QPushButton("Cancelar")
+        self.btn_cancel = QPushButton("Cancel")
         self.btn_cancel.setObjectName("DangerButton")
         self.btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_cancel.setVisible(False)
@@ -527,7 +524,7 @@ class MainWindow(QMainWindow):
         prog_layout.addSpacing(2)
 
         prog_top = QHBoxLayout()
-        self.lbl_prog_stage = QLabel("Preparando...")
+        self.lbl_prog_stage = QLabel("Preparing...")
         self.lbl_prog_stage.setObjectName("StageLabel")
         prog_top.addWidget(self.lbl_prog_stage, 1)
 
@@ -547,14 +544,14 @@ class MainWindow(QMainWindow):
         self.lbl_prog_metrics.setObjectName("MutedLabel")
         prog_bottom.addWidget(self.lbl_prog_metrics, 1)
 
-        self.btn_open_file = QPushButton("Abrir")
+        self.btn_open_file = QPushButton("Open")
         self.btn_open_file.setObjectName("GhostButton")
         self.btn_open_file.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_file.setVisible(False)
         self.btn_open_file.clicked.connect(self._on_open_file_clicked)
         prog_bottom.addWidget(self.btn_open_file)
 
-        self.btn_open_folder = QPushButton("Mostrar na pasta")
+        self.btn_open_folder = QPushButton("Show in folder")
         self.btn_open_folder.setObjectName("GhostButton")
         self.btn_open_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_open_folder.setVisible(False)
@@ -579,10 +576,10 @@ class MainWindow(QMainWindow):
 
         footer_row.addStretch(1)
 
-        self.btn_update_ytdlp = QPushButton("Atualizar yt-dlp")
+        self.btn_update_ytdlp = QPushButton("Update yt-dlp")
         self.btn_update_ytdlp.setObjectName("FooterButton")
         self.btn_update_ytdlp.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_update_ytdlp.setToolTip("Executar 'yt-dlp.exe -U'")
+        self.btn_update_ytdlp.setToolTip("Run 'yt-dlp.exe -U'")
         self.btn_update_ytdlp.clicked.connect(self._on_update_ytdlp_clicked)
         footer_row.addWidget(self.btn_update_ytdlp)
 
@@ -692,26 +689,26 @@ class MainWindow(QMainWindow):
         if self.download_worker and self.download_worker.isRunning():
             QMessageBox.information(
                 self,
-                "Aguarde",
-                "Aguarde o término do download atual antes de atualizar o yt-dlp.",
+                "Please wait",
+                "Wait for the current download to finish before updating yt-dlp.",
             )
             return
 
         self.btn_update_ytdlp.setEnabled(False)
-        self.btn_update_ytdlp.setText("Verificando...")
+        self.btn_update_ytdlp.setText("Checking...")
         self.update_worker = UpdateWorker(self.settings.ytdlp_path)
         self.update_worker.update_finished.connect(self._on_update_finished)
         self.update_worker.start()
 
     def _on_update_finished(self, ok: bool, message: str, new_ver: str) -> None:
         self.btn_update_ytdlp.setEnabled(True)
-        self.btn_update_ytdlp.setText("Atualizar yt-dlp")
+        self.btn_update_ytdlp.setText("Update yt-dlp")
         if new_ver:
             self._on_version_ready(new_ver)
         if ok:
-            QMessageBox.information(self, "Atualização do yt-dlp", message)
+            QMessageBox.information(self, "yt-dlp Update", message)
         else:
-            QMessageBox.warning(self, "Atualização do yt-dlp", message)
+            QMessageBox.warning(self, "yt-dlp Update", message)
 
     # ------------------------------------------------------------------
     # URL Input & Automatic Preview Inspection
@@ -762,9 +759,9 @@ class MainWindow(QMainWindow):
         self.current_info = None
         self.last_inspected_url = ""
         self.lbl_thumb.setPixmap(make_placeholder_thumbnail("idle"))
-        self.lbl_video_title.setText("Nenhum vídeo carregado")
+        self.lbl_video_title.setText("No video loaded")
         self.lbl_video_title.setToolTip("")
-        self.lbl_video_channel.setText("Cole uma URL para inspecionar ou baixar diretamente.")
+        self.lbl_video_channel.setText("Paste a URL to inspect metadata or download directly.")
         self.lbl_video_specs.setVisible(False)
         self.btn_retry_inspect.setVisible(False)
         self._refresh_resolution_labels([])
@@ -788,8 +785,8 @@ class MainWindow(QMainWindow):
         req_id = self.inspect_seq
 
         self.lbl_thumb.setPixmap(make_placeholder_thumbnail("loading"))
-        self.lbl_video_title.setText("Obtendo metadados...")
-        self.lbl_video_channel.setText("Consultando informações com yt-dlp")
+        self.lbl_video_title.setText("Fetching metadata...")
+        self.lbl_video_channel.setText("Querying video details with yt-dlp")
         self.lbl_video_specs.setVisible(False)
         self.btn_retry_inspect.setVisible(False)
 
@@ -816,7 +813,7 @@ class MainWindow(QMainWindow):
         spec_parts: list[str] = [info_obj.duration_str]
         if info_obj.available_heights:
             top_h = info_obj.available_heights[0]
-            spec_parts.append(f"Máx. {top_h}p")
+            spec_parts.append(f"Max {top_h}p")
         self.lbl_video_specs.setText("  ·  ".join(spec_parts))
         self.lbl_video_specs.setVisible(True)
 
@@ -831,7 +828,7 @@ class MainWindow(QMainWindow):
             return
         self.current_info = None
         self.lbl_thumb.setPixmap(make_placeholder_thumbnail("error"))
-        self.lbl_video_title.setText("Falha ao carregar pré-visualização")
+        self.lbl_video_title.setText("Failed to load preview")
         self.lbl_video_channel.setText(err_msg)
         self.lbl_video_specs.setVisible(False)
         self.btn_retry_inspect.setVisible(True)
@@ -849,18 +846,18 @@ class MainWindow(QMainWindow):
             else:
                 h_val = int(code)
                 if h_val > max_h:
-                    self.combo_resolution.setItemText(i, f"{base_label} — máx. {max_h}p")
+                    self.combo_resolution.setItemText(i, f"{base_label} — max {max_h}p")
                 else:
                     self.combo_resolution.setItemText(i, base_label)
 
     def _populate_default_subtitle_choices(self) -> None:
-        saved_lang = self.settings.subtitles_lang or "pt"
+        saved_lang = self.settings.subtitles_lang or "en"
         self.combo_sub_lang.blockSignals(True)
         self.combo_sub_lang.clear()
         defaults = [
-            ("pt", "Português [pt]", None),
-            ("en", "Inglês [en]", None),
-            ("es", "Espanhol [es]", None),
+            ("en", "English [en]", None),
+            ("pt", "Portuguese [pt]", None),
+            ("es", "Spanish [es]", None),
         ]
         selected_idx = 0
         for idx, (code, label, is_auto) in enumerate(defaults):
@@ -872,12 +869,12 @@ class MainWindow(QMainWindow):
         self.combo_sub_lang.blockSignals(False)
 
     def _populate_video_subtitles(self, tracks: list[SubtitleTrack]) -> None:
-        saved_lang = (self.settings.subtitles_lang or "pt").lower()
+        saved_lang = (self.settings.subtitles_lang or "en").lower()
         self.combo_sub_lang.blockSignals(True)
         self.combo_sub_lang.clear()
 
         if not tracks:
-            self.combo_sub_lang.addItem("Sem legendas disponíveis", ("", None))
+            self.combo_sub_lang.addItem("No subtitles available", ("", None))
             self.combo_sub_lang.setEnabled(False)
             self.combo_sub_lang.blockSignals(False)
             return
@@ -903,11 +900,11 @@ class MainWindow(QMainWindow):
         self.combo_adv_audio.blockSignals(True)
 
         self.combo_adv_video.clear()
-        self.combo_adv_video.addItem("Vídeo: Automático", ("", False))
+        self.combo_adv_video.addItem("Video: Auto", ("", False))
 
         self.combo_adv_audio.clear()
-        self.combo_adv_audio.addItem("Áudio: Automático", "")
-        self.combo_adv_audio.addItem("Áudio: Sem áudio", "none")
+        self.combo_adv_audio.addItem("Audio: Auto", "")
+        self.combo_adv_audio.addItem("Audio: No audio", "none")
 
         self.table_streams.setRowCount(0)
 
@@ -983,9 +980,9 @@ class MainWindow(QMainWindow):
         vid = vdata[0] if isinstance(vdata, tuple) else ""
         aid = str(self.combo_adv_audio.currentData() or "")
         if vid or aid:
-            self.btn_toggle_advanced.setText("Streams (Manual)")
+            self.btn_toggle_advanced.setText("Streams (Custom)")
         elif self.advanced_frame.isVisible():
-            self.btn_toggle_advanced.setText("Ocultar streams")
+            self.btn_toggle_advanced.setText("Hide streams")
         else:
             self.btn_toggle_advanced.setText("Streams")
 
@@ -1016,9 +1013,9 @@ class MainWindow(QMainWindow):
             )
             file_path, _ = QFileDialog.getOpenFileName(
                 self,
-                "Selecionar arquivo cookies.txt (Netscape)",
+                "Select cookies.txt file (Netscape)",
                 start_dir,
-                "Arquivos de Cookies (*.txt);;Todos os arquivos (*.*)",
+                "Cookie Files (*.txt);;All Files (*.*)",
             )
             if file_path:
                 self.settings.cookies_file = file_path
@@ -1033,14 +1030,14 @@ class MainWindow(QMainWindow):
     def _refresh_cookies_tooltip(self) -> None:
         choice = str(self.combo_cookies.currentData() or "none")
         if choice == "file" and self.settings.cookies_file:
-            self.combo_cookies.setToolTip(f"Arquivo: {self.settings.cookies_file}")
+            self.combo_cookies.setToolTip(f"File: {self.settings.cookies_file}")
         else:
             self.combo_cookies.setToolTip(
-                "Autenticação opcional via cookies para vídeos privados ou restritos"
+                "Optional cookie authentication for private or age-restricted videos"
             )
 
     # ------------------------------------------------------------------
-    # Download Flow ("Salvar como..." + Live Progress)
+    # Download Flow ("Save As" + Live Progress)
     # ------------------------------------------------------------------
     def _determine_target_extension_and_filter(self) -> tuple[str, str]:
         vdata = self.combo_adv_video.currentData()
@@ -1049,23 +1046,23 @@ class MainWindow(QMainWindow):
 
         if not vid and aid and aid != "none":
             ext = str(self.combo_audio_fmt.currentData() or "m4a")
-            return ext, "Áudio M4A (*.m4a);;Áudio MP3 (*.mp3)"
+            return ext, "M4A Audio (*.m4a);;MP3 Audio (*.mp3)"
 
         if self.btn_mode_audio.isChecked() and not vid:
             ext = str(self.combo_audio_fmt.currentData() or "mp3")
             if ext == "mp3":
-                return "mp3", "Áudio MP3 (*.mp3);;Áudio M4A (*.m4a)"
-            return "m4a", "Áudio M4A (*.m4a);;Áudio MP3 (*.mp3)"
+                return "mp3", "MP3 Audio (*.mp3);;M4A Audio (*.m4a)"
+            return "m4a", "M4A Audio (*.m4a);;MP3 Audio (*.mp3)"
 
         ext = str(self.combo_container.currentData() or "mp4")
         if ext == "mkv":
-            return "mkv", "Vídeo MKV (*.mkv);;Vídeo MP4 (*.mp4)"
-        return "mp4", "Vídeo MP4 (*.mp4);;Vídeo MKV (*.mkv)"
+            return "mkv", "MKV Video (*.mkv);;MP4 Video (*.mp4)"
+        return "mp4", "MP4 Video (*.mp4);;MKV Video (*.mkv)"
 
     def _on_download_clicked(self) -> None:
         url = self.url_input.text().strip()
         if not looks_like_url(url):
-            QMessageBox.warning(self, "URL inválida", "Informe uma URL válida antes de continuar.")
+            QMessageBox.warning(self, "Invalid URL", "Enter a valid URL before continuing.")
             return
 
         ext, file_filter = self._determine_target_extension_and_filter()
@@ -1081,7 +1078,7 @@ class MainWindow(QMainWindow):
 
         chosen_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Salvar como",
+            "Save As",
             suggested_path,
             file_filter,
         )
@@ -1139,14 +1136,14 @@ class MainWindow(QMainWindow):
     def _start_download(self, req: DownloadRequest) -> None:
         self.last_completed_file = ""
         self.btn_download.setEnabled(False)
-        self.btn_download.setText("Baixando...")
+        self.btn_download.setText("Downloading...")
         self.btn_cancel.setVisible(True)
         self.btn_cancel.setEnabled(True)
 
         self.progress_card.setVisible(True)
         self.progress_bar.setStyleSheet("")
         self.progress_bar.setRange(0, 0)
-        self.lbl_prog_stage.setText("Iniciando yt-dlp...")
+        self.lbl_prog_stage.setText("Starting yt-dlp...")
         self.lbl_prog_pct.setText("")
         self.lbl_prog_metrics.setText("")
         self.btn_open_file.setVisible(False)
@@ -1163,12 +1160,12 @@ class MainWindow(QMainWindow):
     def _on_cancel_clicked(self) -> None:
         if self.download_worker and self.download_worker.isRunning():
             self.btn_cancel.setEnabled(False)
-            self.lbl_prog_stage.setText("Cancelando...")
+            self.lbl_prog_stage.setText("Canceling...")
             self.download_worker.cancel()
 
     def _restore_post_download_buttons(self) -> None:
         self.btn_cancel.setVisible(False)
-        self.btn_download.setText("Baixar")
+        self.btn_download.setText("Download")
         self.btn_download.setEnabled(looks_like_url(self.url_input.text().strip()))
 
     def _on_download_progress(
@@ -1202,7 +1199,7 @@ class MainWindow(QMainWindow):
         self.progress_bar.setStyleSheet(
             "QProgressBar::chunk { background-color: #22C55E; border-radius: 2px; }"
         )
-        self.lbl_prog_stage.setText("Concluído")
+        self.lbl_prog_stage.setText("Completed")
         self.lbl_prog_pct.setText("100%")
         fname = Path(final_filepath).name if final_filepath else ""
         self.lbl_prog_metrics.setText(fname)
@@ -1217,9 +1214,9 @@ class MainWindow(QMainWindow):
         self._restore_post_download_buttons()
         self.progress_bar.setRange(0, 1000)
         self.progress_bar.setValue(0)
-        self.lbl_prog_stage.setText("Cancelado")
+        self.lbl_prog_stage.setText("Canceled")
         self.lbl_prog_pct.setText("")
-        self.lbl_prog_metrics.setText("Arquivos temporários removidos")
+        self.lbl_prog_metrics.setText("Temporary files removed")
 
     def _on_download_failed(self, err_msg: str) -> None:
         self._restore_post_download_buttons()
@@ -1228,10 +1225,10 @@ class MainWindow(QMainWindow):
         self.progress_bar.setStyleSheet(
             "QProgressBar::chunk { background-color: #EF4444; border-radius: 2px; }"
         )
-        self.lbl_prog_stage.setText("Falha no download")
+        self.lbl_prog_stage.setText("Download failed")
         self.lbl_prog_pct.setText("")
-        self.lbl_prog_metrics.setText(err_msg.splitlines()[0] if err_msg else "Erro")
-        QMessageBox.critical(self, "Falha no download", err_msg)
+        self.lbl_prog_metrics.setText(err_msg.splitlines()[0] if err_msg else "Error")
+        QMessageBox.critical(self, "Download failed", err_msg)
 
     def _on_open_file_clicked(self) -> None:
         if self.last_completed_file and Path(self.last_completed_file).exists():

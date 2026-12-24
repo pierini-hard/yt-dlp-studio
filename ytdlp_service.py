@@ -18,27 +18,27 @@ from config import AppSettings, detect_ffmpeg_location, detect_js_runtime
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
 
-LANG_NAMES_PT: dict[str, str] = {
-    "pt": "Português",
-    "pt-br": "Português (Brasil)",
-    "pt-pt": "Português (Portugal)",
-    "en": "Inglês",
-    "en-us": "Inglês (EUA)",
-    "en-gb": "Inglês (Reino Unido)",
-    "es": "Espanhol",
-    "es-419": "Espanhol (América Latina)",
-    "fr": "Francês",
-    "de": "Alemão",
-    "it": "Italiano",
-    "ja": "Japonês",
-    "ko": "Coreano",
-    "zh": "Chinês",
-    "zh-hans": "Chinês (Simplificado)",
-    "zh-hant": "Chinês (Tradicional)",
-    "ru": "Russo",
+LANG_NAMES_EN: dict[str, str] = {
+    "en": "English",
+    "en-us": "English (US)",
+    "en-gb": "English (UK)",
+    "pt": "Portuguese",
+    "pt-br": "Portuguese (Brazil)",
+    "pt-pt": "Portuguese (Portugal)",
+    "es": "Spanish",
+    "es-419": "Spanish (Latin America)",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "zh": "Chinese",
+    "zh-hans": "Chinese (Simplified)",
+    "zh-hant": "Chinese (Traditional)",
+    "ru": "Russian",
 }
 
-PRIORITY_LANG_PREFIXES = ("pt-br", "pt", "en", "es")
+PRIORITY_LANG_PREFIXES = ("en", "pt-br", "pt", "es")
 
 
 def looks_like_url(text: str) -> bool:
@@ -62,7 +62,7 @@ def sanitize_filename(name: str) -> str:
 
 def format_duration(seconds: int | float | None) -> str:
     if not seconds or seconds <= 0:
-        return "Ao vivo / —"
+        return "Live"
     total = int(seconds)
     hrs, rem = divmod(total, 3600)
     mins, secs = divmod(rem, 60)
@@ -161,13 +161,13 @@ def build_common_args(settings: AppSettings) -> list[str]:
 
 def friendly_error_message(raw_output: str, ytdlp_path: str) -> str:
     if not Path(ytdlp_path).exists():
-        return f"Executável não encontrado em: {ytdlp_path}"
+        return f"Executable not found at: {ytdlp_path}"
 
     low = (raw_output or "").lower()
     if "could not copy" in low and "cookie" in low or "failed to decrypt with dpapi" in low:
         return (
-            "O navegador bloqueou a leitura direta dos cookies (comum com Chrome/Edge abertos no Windows).\n"
-            "Feche o navegador e tente novamente, use o Firefox ou selecione um arquivo cookies.txt."
+            "The browser blocked direct cookie access (common when Chrome or Edge is open on Windows).\n"
+            "Close the browser and try again, use Firefox, or select a cookies.txt file."
         )
     if any(
         token in low
@@ -181,13 +181,13 @@ def friendly_error_message(raw_output: str, ytdlp_path: str) -> str:
         )
     ):
         return (
-            "Este vídeo exige login ou confirmação de idade.\n"
-            "Selecione os cookies do seu navegador na opção 'Login / Cookies' e tente novamente."
+            "This video requires sign-in or age verification.\n"
+            "Select your browser cookies under 'Cookies' and try again."
         )
     if "unsupported url" in low:
-        return "URL não suportada pelo yt-dlp. Verifique se o link está completo e correto."
+        return "Unsupported URL. Make sure the link is complete and valid."
     if "video unavailable" in low:
-        return "Este vídeo está indisponível, foi removido ou bloqueado na sua região."
+        return "This video is unavailable, removed, or restricted in your region."
 
     error_lines = [
         line.strip()
@@ -200,14 +200,14 @@ def friendly_error_message(raw_output: str, ytdlp_path: str) -> str:
         return msg or error_lines[-1]
 
     tail = [ln.strip() for ln in (raw_output or "").splitlines() if ln.strip()]
-    return tail[-1] if tail else "Falha ao executar o yt-dlp."
+    return tail[-1] if tail else "Failed to run yt-dlp."
 
 
 @dataclass
 class StreamOption:
     format_id: str
     kind: str           # "video" | "audio" | "combined"
-    kind_label: str     # "Vídeo" | "Áudio" | "Vídeo+Áudio"
+    kind_label: str     # "Video" | "Audio" | "Video+Audio"
     ext: str
     resolution: str
     height: int
@@ -333,11 +333,11 @@ def _parse_streams(formats: list[dict[str, Any]]) -> tuple[list[int], list[Strea
             heights_set.add(height)
 
         if has_video and has_audio:
-            kind, kind_label = "combined", "Vídeo+Áudio"
+            kind, kind_label = "combined", "Video+Audio"
         elif has_video:
-            kind, kind_label = "video", "Vídeo"
+            kind, kind_label = "video", "Video"
         else:
-            kind, kind_label = "audio", "Áudio"
+            kind, kind_label = "audio", "Audio"
 
         if has_video:
             if width and height:
@@ -345,10 +345,10 @@ def _parse_streams(formats: list[dict[str, Any]]) -> tuple[list[int], list[Strea
             elif height:
                 res_str = f"{height}p"
             else:
-                res_str = str(f.get("resolution") or "Vídeo")
+                res_str = str(f.get("resolution") or "Video")
         else:
             abr = f.get("abr") or f.get("tbr")
-            res_str = f"Áudio ({int(abr)}k)" if abr else "Somente áudio"
+            res_str = f"Audio ({int(abr)}k)" if abr else "Audio only"
 
         tbr = float(f.get("tbr") or f.get("vbr") or f.get("abr") or 0.0)
         exact_size = f.get("filesize")
@@ -404,15 +404,14 @@ def _parse_subtitles(info: dict[str, Any]) -> list[SubtitleTrack]:
         if isinstance(entries, list):
             for item in entries:
                 if isinstance(item, dict) and item.get("name"):
-                    # Keep concise name if provided, unless we have a clean Portuguese translation
-                    if low in LANG_NAMES_PT:
-                        return LANG_NAMES_PT[low]
+                    if low in LANG_NAMES_EN:
+                        return LANG_NAMES_EN[low]
                     return str(item["name"])
-        if low in LANG_NAMES_PT:
-            return LANG_NAMES_PT[low]
+        if low in LANG_NAMES_EN:
+            return LANG_NAMES_EN[low]
         base = low.split("-")[0]
-        if base in LANG_NAMES_PT:
-            return f"{LANG_NAMES_PT[base]} ({code})"
+        if base in LANG_NAMES_EN:
+            return f"{LANG_NAMES_EN[base]} ({code})"
         return code
 
     for code, entries in manual_subs.items():
@@ -471,7 +470,7 @@ class VersionWorker(QThread):
 
     def run(self) -> None:
         if not Path(self.ytdlp_path).exists():
-            self.version_ready.emit("yt-dlp não encontrado")
+            self.version_ready.emit("not found")
             return
         try:
             self._proc = subprocess.Popen(
@@ -487,10 +486,10 @@ class VersionWorker(QThread):
             if self._cancelled:
                 return
             ver = (stdout or "").strip().splitlines()[0] if stdout else ""
-            self.version_ready.emit(ver or "desconhecida")
+            self.version_ready.emit(ver or "unknown")
         except Exception:
             if not self._cancelled:
-                self.version_ready.emit("erro")
+                self.version_ready.emit("error")
 
 
 class UpdateWorker(QThread):
@@ -502,7 +501,7 @@ class UpdateWorker(QThread):
 
     def run(self) -> None:
         if not Path(self.ytdlp_path).exists():
-            self.update_finished.emit(False, f"Executável não encontrado: {self.ytdlp_path}", "")
+            self.update_finished.emit(False, f"Executable not found: {self.ytdlp_path}", "")
             return
         try:
             res = subprocess.run(
@@ -531,19 +530,19 @@ class UpdateWorker(QThread):
             if "up to date" in low:
                 self.update_finished.emit(
                     True,
-                    f"O yt-dlp já está na versão mais recente ({new_ver}).",
+                    f"yt-dlp is already up to date ({new_ver}).",
                     new_ver,
                 )
             elif res.returncode == 0:
                 self.update_finished.emit(
                     True,
-                    f"yt-dlp atualizado para a versão {new_ver}.",
+                    f"yt-dlp updated to version {new_ver}.",
                     new_ver,
                 )
             else:
-                self.update_finished.emit(False, combined or "Falha ao atualizar o yt-dlp.", new_ver)
+                self.update_finished.emit(False, combined or "Failed to update yt-dlp.", new_ver)
         except Exception as exc:
-            self.update_finished.emit(False, f"Erro ao atualizar yt-dlp: {exc}", "")
+            self.update_finished.emit(False, f"Error updating yt-dlp: {exc}", "")
 
 
 class InspectWorker(QThread):
@@ -566,7 +565,7 @@ class InspectWorker(QThread):
     def run(self) -> None:
         ytdlp = self.settings.ytdlp_path
         if not Path(ytdlp).exists():
-            self.failed.emit(self.request_id, f"Executável não encontrado: {ytdlp}")
+            self.failed.emit(self.request_id, f"Executable not found: {ytdlp}")
             return
 
         cmd = [
@@ -597,11 +596,11 @@ class InspectWorker(QThread):
             if self._proc:
                 kill_process_tree(self._proc.pid)
             if not self._cancelled:
-                self.failed.emit(self.request_id, "Tempo esgotado ao consultar informações do vídeo.")
+                self.failed.emit(self.request_id, "Timed out while fetching video metadata.")
             return
         except Exception as exc:
             if not self._cancelled:
-                self.failed.emit(self.request_id, f"Erro ao iniciar yt-dlp: {exc}")
+                self.failed.emit(self.request_id, f"Failed to start yt-dlp: {exc}")
             return
 
         if self._cancelled:
@@ -622,17 +621,17 @@ class InspectWorker(QThread):
                     break
             info = json.loads(json_line or stdout)
         except Exception:
-            self.failed.emit(self.request_id, "Não foi possível interpretar os dados do vídeo.")
+            self.failed.emit(self.request_id, "Could not parse video metadata.")
             return
 
         if info.get("_type") == "playlist":
             self.failed.emit(
                 self.request_id,
-                "Este link é de uma playlist inteira. Cole o link direto de um vídeo único.",
+                "This link points to a full playlist. Paste a direct link to a single video.",
             )
             return
 
-        title = str(info.get("title") or "Vídeo sem título")
+        title = str(info.get("title") or "Untitled video")
         channel = str(info.get("channel") or info.get("uploader") or info.get("extractor_key") or "")
         duration_sec = int(info.get("duration") or 0)
         thumb_url = _pick_best_thumbnail_url(info)
@@ -799,7 +798,7 @@ class DownloadWorker(QThread):
     ) -> tuple[int, str, list[str]]:
         output_lines: list[str] = []
         reported_filepath = ""
-        stage_text = "Baixando..."
+        stage_text = "Downloading..."
         is_downloading_sub = False
 
         self._proc = subprocess.Popen(
@@ -877,34 +876,34 @@ class DownloadWorker(QThread):
                 dest_low = line.lower()
                 if dest_low.endswith((".vtt", ".srt", ".ass", ".ttml", ".srv3")):
                     is_downloading_sub = True
-                    stage_text = "Baixando legendas..."
+                    stage_text = "Downloading subtitles..."
                     self.progress_updated.emit(-1.0, stage_text, "—", "—", "—")
                 elif self.req.media_mode == "audio" or dest_low.endswith(
                     (".m4a", ".mp3", ".opus", ".ogg", ".aac", ".wav")
                 ):
                     is_downloading_sub = False
-                    stage_text = "Baixando faixa de áudio..."
+                    stage_text = "Downloading audio..."
                 else:
                     is_downloading_sub = False
-                    stage_text = "Baixando vídeo..."
+                    stage_text = "Downloading video..."
             elif "Extracting URL:" in line or "Downloading webpage" in line:
-                self.progress_updated.emit(-1.0, "Conectando ao site do vídeo...", "—", "—", "—")
+                self.progress_updated.emit(-1.0, "Connecting...", "—", "—", "—")
             elif "Solving JS challenges" in line:
-                self.progress_updated.emit(-1.0, "Liberando stream de alta definição...", "—", "—", "—")
+                self.progress_updated.emit(-1.0, "Solving stream challenge...", "—", "—", "—")
             elif line.startswith("[download] Sleeping"):
-                self.progress_updated.emit(-1.0, "Iniciando transferência...", "—", "—", "—")
+                self.progress_updated.emit(-1.0, "Starting transfer...", "—", "—", "—")
             elif line.startswith(("[Merger]", "[VideoRemuxer]")):
-                stage_text = "Mesclando áudio e vídeo com FFmpeg..."
-                self.progress_updated.emit(-1.0, stage_text, "—", "Processando", "—")
+                stage_text = "Merging audio and video..."
+                self.progress_updated.emit(-1.0, stage_text, "—", "Processing", "—")
             elif line.startswith("[ExtractAudio]"):
-                stage_text = "Convertendo áudio com FFmpeg..."
-                self.progress_updated.emit(-1.0, stage_text, "—", "Processando", "—")
+                stage_text = "Converting audio..."
+                self.progress_updated.emit(-1.0, stage_text, "—", "Processing", "—")
             elif line.startswith(("[EmbedSubtitle]", "[VideoConvertor]")):
-                stage_text = "Embutindo legendas no vídeo..."
-                self.progress_updated.emit(-1.0, stage_text, "—", "Processando", "—")
+                stage_text = "Embedding subtitles..."
+                self.progress_updated.emit(-1.0, stage_text, "—", "Processing", "—")
             elif line.startswith("[SubtitlesConvertor]"):
-                stage_text = "Convertendo legenda para .srt..."
-                self.progress_updated.emit(-1.0, stage_text, "—", "Processando", "—")
+                stage_text = "Converting subtitles to .srt..."
+                self.progress_updated.emit(-1.0, stage_text, "—", "Processing", "—")
 
         ret = self._proc.wait()
         return ret, reported_filepath, output_lines
@@ -912,7 +911,7 @@ class DownloadWorker(QThread):
     def run(self) -> None:
         ytdlp = self.settings.ytdlp_path
         if not Path(ytdlp).exists():
-            self.failed.emit(f"Executável não encontrado: {ytdlp}")
+            self.failed.emit(f"Executable not found: {ytdlp}")
             return
 
         target_path = Path(self.req.target_file)
@@ -924,7 +923,7 @@ class DownloadWorker(QThread):
         env["PYTHONIOENCODING"] = "utf-8"
         env["PYTHONUNBUFFERED"] = "1"
 
-        self.progress_updated.emit(-1.0, "Iniciando yt-dlp...", "—", "—", "—")
+        self.progress_updated.emit(-1.0, "Starting yt-dlp...", "—", "—", "—")
 
         temp_info_path: Path | None = None
         if self.req.cached_info_json:
@@ -944,7 +943,7 @@ class DownloadWorker(QThread):
 
             # Automatic fallback to fresh extraction if cached info-json expired or failed
             if ret != 0 and temp_info_path and not self._cancelled:
-                self.progress_updated.emit(-1.0, "Atualizando sessão do vídeo...", "—", "—", "—")
+                self.progress_updated.emit(-1.0, "Refreshing video session...", "—", "—", "—")
                 cmd_fresh = self._build_command(stem_path, chosen_ext, "")
                 ret, reported_filepath, output_lines = self._execute_ytdlp(cmd_fresh, env)
         except Exception as exc:
@@ -952,7 +951,7 @@ class DownloadWorker(QThread):
                 self._cleanup_partial_files(stem_path)
                 self.cancelled.emit()
             else:
-                self.failed.emit(f"Erro durante o download: {exc}")
+                self.failed.emit(f"Download error: {exc}")
             return
         finally:
             if temp_info_path and temp_info_path.exists():
@@ -983,5 +982,5 @@ class DownloadWorker(QThread):
                     final_file = str(cand)
                     break
 
-        self.progress_updated.emit(100.0, "Concluído", "—", "100%", "00:00")
+        self.progress_updated.emit(100.0, "Completed", "—", "100%", "00:00")
         self.completed.emit(final_file or str(target_path))

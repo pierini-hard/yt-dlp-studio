@@ -310,7 +310,7 @@ def create_shortcuts() -> tuple[Path, Path]:
     )
 
     args = f'"{app_script}"'
-    desc = "Interface minimalista para yt-dlp"
+    desc = "Minimalist desktop interface for yt-dlp"
 
     desktop_lnk = _resolve_desktop_dir() / f"{APP_NAME}.lnk"
     start_menu_lnk = _resolve_start_menu_programs_dir() / f"{APP_NAME}.lnk"
