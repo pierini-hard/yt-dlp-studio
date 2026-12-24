@@ -303,7 +303,14 @@ def create_shortcuts() -> tuple[Path, Path]:
         pythonw = Path(sys.executable)
     app_script = BASE_DIR / "app.pyw"
 
-    launcher_bat = BASE_DIR / "Abrir yt-dlp Studio.bat"
+    old_bat = BASE_DIR / "Abrir yt-dlp Studio.bat"
+    if old_bat.exists():
+        try:
+            old_bat.unlink()
+        except Exception:
+            pass
+
+    launcher_bat = BASE_DIR / "Launch yt-dlp Studio.bat"
     launcher_bat.write_text(
         '@echo off\r\nstart "" "%~dp0.venv\\Scripts\\pythonw.exe" "%~dp0app.pyw"\r\n',
         encoding="utf-8",

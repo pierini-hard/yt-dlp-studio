@@ -1,149 +1,149 @@
 # yt-dlp Studio
 
-Interface gráfica desktop nativa, minimalista e de alto desempenho para Windows, construída em **Python** e **PySide6 (Qt 6)** para operar o [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) e o `FFmpeg` de forma visual, direta e sem poluição de tela.
+A minimalist, high-performance native Windows desktop GUI for [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) and `FFmpeg`, built with **Python** and **PySide6 (Qt 6)**.
 
-Projetado especificamente para o fluxo de **vídeo único sob demanda** (`--no-playlist` sempre ativo), com estética escura monocromática (Zinc/Obsidian), barra de título nativa escura do Windows 10/11, pré-visualização assíncrona automática e diálogo nativo **"Salvar como..."** a cada download.
+Designed specifically for **single-video on-demand downloads** (`--no-playlist` always enforced), featuring a sober monochrome dark aesthetic (Zinc/Obsidian), native Windows 10/11 dark title bar, asynchronous metadata preview, full Win32 taskbar pinning support, and a native **"Save As"** workflow on every download.
 
-![Interface Principal do yt-dlp Studio](docs/preview-main.png)
-
----
-
-## Visão Geral e Filosofia
-
-A maioria das interfaces gráficas para `yt-dlp` tenta replicar gerenciadores complexos de filas ou expõe dezenas de flags técnicas na tela principal. O **yt-dlp Studio** segue a abordagem oposta:
-
-1. **Foco em um vídeo por vez:** ignora parâmetros acidentais de playlists (`&list=...`) por padrão, evitando disparos indesejados de centenas de downloads.
-2. **Pré-visualização automática sem bloquear sua ação:** ao colar uma URL, o aplicativo consulta os metadados em segundo plano (miniatura 16:9, título, canal, plataforma, duração, resoluções reais e faixas de legenda), mas mantém o botão **Baixar** liberado imediatamente caso você não queira aguardar a inspeção.
-3. **Partida acelerada (`--load-info-json`):** quando a pré-visualização já foi carregada, o download reaproveita o manifesto JSON assinado da sessão em memória, evitando repetir consultas ao site, desafios JavaScript e pausas anti-bot antes de iniciar a transferência dos bytes.
-4. **Minimalismo profissional:** zero emojis, zero anúncios, zero janelas pretas de terminal piscando (`CREATE_NO_WINDOW` + `pythonw.exe`) e controles secundários recolhidos até que sejam necessários.
-
-![Modo Expandido com Legendas, Tabela de Streams e Progresso](docs/preview-expanded.png)
+![yt-dlp Studio Main Interface](docs/preview-main.png)
 
 ---
 
-## Funcionalidades Principais
+## Overview & Philosophy
 
-### 1. Seleção Objetiva de Vídeo e Áudio
-* **Modo Vídeo:**
-  * Resoluções: `Melhor disponível`, `2160p (4K)`, `1440p (QHD)`, `1080p (Full HD)`, `720p (HD)`, `480p` e `360p` — indicando dinamicamente o limite máximo real encontrado no vídeo inspecionado.
-  * Contêineres:
-    * **`MP4` (Alta compatibilidade):** aplica ordenação inteligente de streams (`-S`) priorizando codecs universalmente compatíveis no Windows (`H.264` + `AAC/M4A` até 1080p, ou maior resolução real 4K/QHD com áudio `M4A` sem perda de definição) e mesclagem/remux via `FFmpeg`.
-    * **`MKV` (Original):** preserva os streams de maior taxa de bits nativos (`AV1` / `VP9` + `Opus`) sem transcodificação.
-* **Modo Áudio:**
-  * Extração direta da melhor faixa de áudio (`-f ba/b -x`) convertida em máxima qualidade (`--audio-quality 0`) para **`MP3`** ou **`M4A`**.
+Most `yt-dlp` frontends either try to replicate complex queue managers or expose dozens of obscure CLI flags on the main window. **yt-dlp Studio** takes the opposite approach:
 
-### 2. Painel Técnico Opcional (`Streams`)
-* Expansível sob demanda, exibe a tabela completa de streams retornados pelo `yt-dlp` (`ID`, `Tipo`, `Resolução/FPS`, `Extensão`, `Codecs`, `Bitrate` e `Tamanho estimado`).
-* Permite combinar manualmente qualquer ID de stream de vídeo com qualquer ID de stream de áudio (ou baixar vídeo mudo `Sem áudio`), bastando clicar na linha desejada da tabela.
+1. **Focused single-video workflow:** strips accidental playlist parameters (`&list=...`) automatically so pasting a link from a YouTube Mix or playlist never triggers unintended bulk downloads.
+2. **Non-blocking automatic preview:** pasting a URL immediately queries metadata in the background (16:9 thumbnail, title, channel, platform, duration, available resolutions, and subtitle tracks) while keeping the **Download** button unlocked so you never have to wait if you are in a hurry.
+3. **Accelerated download startup (`--load-info-json`):** once preview metadata is loaded, clicking **Download** reuses the signed session JSON in memory—skipping duplicate extractor requests, JavaScript challenge solving, and anti-bot sleep delays before byte transfer begins.
+4. **Clean, distraction-free UI:** zero emojis, zero visual clutter, zero flashing console windows (`CREATE_NO_WINDOW` + `pythonw.exe`), and secondary panels kept collapsed until needed.
 
-### 3. Legendas Integradas
-* Ao marcar **Legendas**, lista automaticamente os idiomas reais disponíveis no vídeo, priorizando **Português**, **Inglês** e **Espanhol**, diferenciando faixas manuais e legendas geradas automaticamente (`Auto`).
-* Permite escolher entre:
-  * **Embutir no vídeo** (`--embed-subs` dentro do contêiner `MP4`/`MKV`).
-  * **Arquivo `.srt` separado** (`--convert-subs srt` salvo ao lado do arquivo de mídia).
-
-### 4. Autenticação via Cookies (Vídeos Restritos ou Privados)
-* Seletor rápido para reutilizar a sessão autenticada diretamente dos navegadores **`Edge`**, **`Chrome`**, **`Firefox`** ou **`Brave`** (`--cookies-from-browser`), além de suporte a arquivo **`cookies.txt`** no formato Netscape (ideal quando navegadores baseados em Chromium bloqueiam o banco SQLite aberto no Windows).
-* Trocar a fonte de cookies com uma URL já preenchida dispara automaticamente uma nova inspeção.
-
-### 5. Resolução Nativa de Desafios JS do YouTube (`EJS` / Deno)
-* Versões recentes do `yt-dlp` (`2025.11+` / `2026.x`) exigem um runtime JavaScript externo para resolver desafios dinâmicos de assinatura do YouTube e evitar erros `HTTP 403 Forbidden` em streams HD/4K.
-* O **yt-dlp Studio** detecta automaticamente o `deno.exe` portátil em `.\bin\deno.exe` (instalado pelo script `install.ps1`) ou instalações globais de `Deno`, `Node.js` ou `Bun`, injetando `--js-runtimes` de forma transparente.
-
-### 6. Progresso em Tempo Real, Cancelamento Limpo e Autoatualização
-* **Streaming binário sem buffer (`bufsize=0` + `PYTHONUNBUFFERED=1`):** elimina o atraso de buffer de pipe do Windows em arquivos longos, atualizando porcentagem, volume transferido (`MB / GB`), velocidade (`MiB/s`) e `ETA` a cada fração de segundo.
-* **Cancelamento de árvore de processos:** encerrar um download executa `taskkill /F /T` sobre o `yt-dlp.exe` e eventuais subprocessos filhos do `FFmpeg`, removendo automaticamente resíduos temporários (`.part`, `.ytdl`, `.temp`, `.vtt`).
-* **Pós-download imediato:** botões rápidos para **Abrir** o arquivo no player padrão ou **Mostrar na pasta** selecionando o item diretamente no Windows Explorer.
-* **Atualização em 1 clique:** botão discreto `Atualizar yt-dlp` no rodapé que executa `yt-dlp.exe -U` sem precisar abrir o terminal.
+![Expanded View with Subtitles, Streams Table, and Real-Time Progress](docs/preview-expanded.png)
 
 ---
 
-## Arquitetura do Projeto
+## Key Features
+
+### 1. Streamlined Video & Audio Selection
+* **Video Mode:**
+  * Resolutions: `Best available`, `2160p (4K)`, `1440p (QHD)`, `1080p (Full HD)`, `720p (HD)`, `480p`, and `360p` — dynamically annotating the actual maximum resolution detected on the inspected video.
+  * Containers:
+    * **`MP4` (Wide compatibility):** applies smart stream sorting (`-S`) prioritizing universally playable codecs on Windows (`H.264` + `AAC/M4A` up to 1080p, or true 4K/QHD video paired with `M4A` audio without resolution downgrade) and lossless remuxing/merging via `FFmpeg`.
+    * **`MKV` (Original):** preserves highest-bitrate original streams (`AV1` / `VP9` + `Opus`) without transcoding.
+* **Audio Mode:**
+  * Direct best-audio extraction (`-f ba/b -x`) converted at top VBR quality (`--audio-quality 0`) to **`MP3`** or **`M4A`**.
+
+### 2. Optional Technical Stream Inspector (`Streams`)
+* Collapsible panel displaying every stream returned by `yt-dlp` (`ID`, `Type`, `Resolution/FPS`, `Extension`, `Codecs`, `Bitrate`, and `Estimated Size`).
+* Click any row in the table (or use the override dropdowns) to pair a specific video stream ID with a specific audio stream ID—or select `Audio: No audio` for muted video downloads.
+
+### 3. Integrated Subtitles
+* Toggling **Subtitles** lists the video's actual subtitle tracks, prioritizing **English**, **Portuguese**, and **Spanish** while distinguishing manual captions from auto-generated tracks (`Auto`).
+* Choose between:
+  * **Embed in video** (`--embed-subs` muxed directly into `MP4`/`MKV`).
+  * **Separate `.srt` file** (`--convert-subs srt` saved alongside the media file).
+
+### 4. Browser Cookie Authentication
+* Built-in selector to authenticate requests using cookies from **`Edge`**, **`Chrome`**, **`Firefox`**, or **`Brave`** (`--cookies-from-browser`), plus support for Netscape **`cookies.txt`** files (useful when Chromium browsers lock their SQLite cookie store while open on Windows).
+* Switching cookie sources while a URL is present automatically triggers a fresh metadata inspection.
+
+### 5. Native YouTube JS Challenge Support (`EJS` / Deno)
+* Modern `yt-dlp` releases (`2025.11+` / `2026.x`) require an external JavaScript runtime to solve YouTube's dynamic signature challenges and avoid `HTTP 403 Forbidden` errors on HD/4K streams.
+* **yt-dlp Studio** automatically detects a portable `.\bin\deno.exe` binary (installed automatically by `install.ps1`) or system-wide `Deno`, `Node.js`, or `Bun` installations, passing `--js-runtimes` transparently.
+
+### 6. Real-Time Unbuffered Progress, Clean Cancellation & Self-Update
+* **Unbuffered binary stdout reader (`bufsize=0` + `PYTHONUNBUFFERED=1`):** eliminates Windows pipe-buffering delays on large multi-hundred-megabyte files, updating percentage, transferred size (`MB / GB`), transfer speed (`MiB/s`), and `ETA` smoothly in real time.
+* **Process-tree cancellation:** clicking **Cancel** terminates `yt-dlp.exe` and any child `FFmpeg` processes via `taskkill /F /T` and cleans up partial artifacts (`.part`, `.ytdl`, `.temp`, `.vtt`).
+* **Native Windows Taskbar Pinning:** stamps Win32 COM `IPropertyStore` relaunch properties (`AppUserModel.ID`, `RelaunchCommand`, `RelaunchIconResource`, and `RelaunchDisplayNameResource`) onto both the live `HWND` and Start Menu / Desktop `.lnk` shortcuts so pinning to the Windows 10/11 Taskbar preserves the custom icon and launch arguments.
+* **One-click `yt-dlp` updater:** discreet `Update yt-dlp` action in the footer executes `yt-dlp.exe -U` asynchronously without opening a terminal.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
     A["app.pyw<br/>Bootstrap & AppUserModelID"] --> B["ui_main.py<br/>MainWindow (PySide6)"]
-    B --> C["theme.py<br/>QSS Monocromático & DWM Dark Titlebar"]
-    B --> D["config.py<br/>Persistência JSON & Detecção de Binários"]
-    B --> E["ytdlp_service.py<br/>QThreads Assíncronas"]
+    B --> C["theme.py<br/>Monochrome QSS, DWM Dark Bar & HWND Props"]
+    B --> D["config.py<br/>JSON Settings & Binary Discovery"]
+    B --> E["ytdlp_service.py<br/>Async QThread Workers"]
     E --> F["InspectWorker<br/>--dump-single-json"]
-    E --> G["DownloadWorker<br/>--load-info-json & Progresso Binário"]
+    E --> G["DownloadWorker<br/>--load-info-json & Unbuffered Progress"]
     E --> H["VersionWorker / UpdateWorker<br/>--version & -U"]
     F --> I["yt-dlp.exe + Deno (EJS)"]
     G --> I
-    G --> J["FFmpeg<br/>Merge / Remux / Áudio / Legendas"]
+    G --> J["FFmpeg<br/>Merge / Remux / Audio / Subtitles"]
 ```
 
-### Estrutura de Arquivos
+### Project Structure
 
-| Arquivo | Responsabilidade |
+| File | Responsibility |
 | :--- | :--- |
-| `app.pyw` | Ponto de entrada sem console (`pythonw.exe`), proteção de streams `stdout`/`stderr`, registro do `AppUserModelID` na barra de tarefas do Windows e tratamento global de exceções. |
-| `ui_main.py` | Construção da interface em `PySide6`, debounce de URL, decodificação de miniaturas `16:9` (com fallback `Pillow` para `WebP`/`AVIF`), redimensionamento dinâmico da janela e diálogo nativo `Salvar como`. |
-| `ytdlp_service.py` | Camada de integração com `yt-dlp.exe`: construção de argumentos, cache temporário de `info.json`, parser de streams/legendas, leitura binária em tempo real de `--progress-template`, tradução amigável de erros e limpeza de processos/arquivos parciais. |
-| `theme.py` | Folha de estilo QSS escura monocromática e integração com `dwmapi.dll` (`DWMWA_USE_IMMERSIVE_DARK_MODE`) para barra de título nativa escura no Windows 10/11. |
-| `config.py` | Persistência automática das preferências do usuário em `settings.json` e descoberta inteligente dos caminhos do `yt-dlp.exe`, `FFmpeg` (incluindo pacotes `WinGet`) e runtime JS (`Deno`/`Node`/`Bun`). |
-| `setup_shortcut.py` | Geração vetorial/supersampled do ícone multi-resolução (`assets/app_icon.ico`), ícones SVG de interface (`assets/check.svg`, `assets/chevron_down.svg`), lançador `.bat` relativo e atalho `.lnk` na Área de Trabalho. |
-| `install.ps1` | Instalador automatizado em PowerShell (cria `.venv`, instala dependências, baixa `yt-dlp.exe` e `deno.exe` portáteis caso ausentes e cria o atalho na Área de Trabalho). |
+| `app.pyw` | Windowless entry point (`pythonw.exe`), `stdout`/`stderr` stream guards, process-level `AppUserModelID` registration, and top-level crash dialog handler. |
+| `ui_main.py` | `PySide6` main window, URL debounce, `16:9` thumbnail decoding (with `Pillow` fallback for `WebP`/`AVIF`), dynamic window height fitting, and native `Save As` workflow. |
+| `ytdlp_service.py` | `yt-dlp.exe` integration layer: CLI flag builder, temporary `info.json` session reuse, stream/subtitle parsers, unbuffered `--progress-template` streaming, friendly error translation, and process-tree cleanup. |
+| `theme.py` | Monochrome dark Qt stylesheet (QSS), Windows 10/11 immersive dark title bar (`dwmapi.dll`), and Win32 `SHGetPropertyStoreForWindow` taskbar pinning metadata. |
+| `config.py` | Persistent user preferences (`settings.json`) and automatic path discovery for `yt-dlp.exe`, `FFmpeg` (including `WinGet` packages), and JS runtimes (`Deno`/`Node`/`Bun`). |
+| `setup_shortcut.py` | Supersampled multi-size `.ico` generator (`assets/app_icon.ico`), UI SVGs (`assets/check.svg`, `assets/chevron_down.svg`), portable `.bat` launcher, and COM `IShellLinkW` + `IPropertyStore` Desktop/Start Menu shortcuts. |
+| `install.ps1` | Automated PowerShell installer (creates `.venv`, installs dependencies, downloads portable `yt-dlp.exe` and `deno.exe` if missing, and creates Windows shortcuts). |
 
 ---
 
-## Pré-requisitos
+## Prerequisites
 
-* **Sistema Operacional:** Windows 10 (20H1+) ou Windows 11 (x64).
-* **Python:** Python `3.10` ou superior (compatível inclusive com Python `3.14`).
-* **FFmpeg:** Necessário para mesclar faixas de vídeo + áudio em alta definição, extrair `MP3`/`M4A` e converter/embutir legendas.
-  * Caso ainda não tenha o `FFmpeg` instalado no Windows, basta rodar no PowerShell:
+* **Operating System:** Windows 10 (20H1+) or Windows 11 (x64).
+* **Python:** Python `3.10` or newer (tested up to Python `3.14`).
+* **FFmpeg:** Required for merging high-definition video + audio streams, extracting `MP3`/`M4A`, and converting/embedding subtitles.
+  * Install easily via `WinGet` if not already present:
     ```powershell
     winget install Gyan.FFmpeg
     ```
-* **yt-dlp:** O aplicativo localiza automaticamente `yt-dlp.exe` em `.\bin\yt-dlp.exe`, na raiz do projeto, na sua pasta de usuário (`%USERPROFILE%\yt-dlp.exe`) ou no `PATH` do sistema. O instalador `install.ps1` baixa o binário oficial automaticamente caso nenhum seja encontrado.
+* **yt-dlp:** Automatically detected from `.\bin\yt-dlp.exe`, the project root, `%USERPROFILE%\yt-dlp.exe`, or system `PATH`. `install.ps1` downloads the official binary automatically if none is found.
 
 ---
 
-## Instalação Rápida (Recomendada)
+## Quick Installation (Recommended)
 
-1. Clone ou baixe este repositório:
+1. Clone or download this repository:
    ```powershell
    git clone https://github.com/pierini-hard/yt-dlp-studio.git
    cd yt-dlp-studio
    ```
-2. Execute o script de configuração automática no PowerShell:
+2. Run the automated PowerShell setup script:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
 
-O script criará o ambiente virtual `.venv`, instalará `PySide6` e `Pillow`, garantirá que `yt-dlp.exe` e `deno.exe` estejam disponíveis, gerará o ícone personalizado e criará o atalho **yt-dlp Studio** diretamente na sua Área de Trabalho.
+The installer sets up `.venv`, installs `PySide6` and `Pillow`, ensures `yt-dlp.exe` and `deno.exe` are available, generates the custom monochrome icon, and registers **yt-dlp Studio** on your Desktop and Windows Start Menu.
 
-### Instalação Manual (Passo a Passo)
+### Manual Installation
 
 ```powershell
-# 1. Criar ambiente virtual e instalar pacotes
+# 1. Create virtual environment and install dependencies
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Gerar ícones, lançador .bat e atalho na Área de Trabalho
+# 2. Generate icons, portable .bat launcher, and Desktop / Start Menu shortcuts
 .\.venv\Scripts\python.exe setup_shortcut.py
 
-# 3. Iniciar o aplicativo sem janela de terminal
+# 3. Run without a console window
 .\.venv\Scripts\pythonw.exe app.pyw
 ```
 
 ---
 
-## Como Usar
+## Usage
 
-1. Abra o **yt-dlp Studio** pelo atalho na Área de Trabalho (ou por `Abrir yt-dlp Studio.bat`).
-2. Clique em **Colar** (ou cole a URL diretamente no campo superior). A miniatura, título, duração e qualidade máxima aparecerão automaticamente.
-3. Escolha entre **Vídeo** (resolução + `MP4` ou `MKV`) ou **Áudio** (`MP3` ou `M4A`).
-   * *Opcional:* marque **Legendas** para selecionar idioma e modo (embutida ou `.srt`), selecione **Cookies** se o vídeo exigir login, ou clique em **Streams** para escolher IDs específicos da tabela técnica.
-4. Clique em **Baixar** (ou pressione `Enter` no campo de URL) — escolha a pasta e o nome final na janela nativa **Salvar como** do Windows.
-5. Ao concluir, utilize os botões **Abrir** ou **Mostrar na pasta**.
+1. Launch **yt-dlp Studio** from your Desktop, Start Menu, or `Launch yt-dlp Studio.bat`.
+2. Click **Paste** (or paste a video URL into the top bar). The thumbnail, title, duration, and max resolution load automatically.
+3. Choose **Video** (resolution + `MP4` or `MKV`) or **Audio** (`MP3` or `M4A`).
+   * *Optional:* enable **Subtitles** to pick a language and mode (embedded or `.srt`), choose **Cookies** for restricted videos, or click **Streams** to select custom stream IDs from the technical table.
+4. Click **Download** (or press `Enter` in the URL box) and choose your destination folder and filename in the native Windows **Save As** dialog.
+5. Once finished, click **Open** to play the file or **Show in folder** to highlight it in Windows Explorer.
 
-> **Dica sobre Cookies no Windows:** versões recentes do Chrome e do Edge utilizam *App-Bound Encryption* e travam o arquivo de cookies enquanto o navegador está aberto. Caso precise baixar vídeos restritos por login, dê preferência ao **Firefox** na opção `Cookies` (funciona mesmo aberto), feche o Chrome/Edge antes de iniciar, ou exporte um arquivo `cookies.txt` e selecione `Cookies: Arquivo...`.
+> **Note on Browser Cookies on Windows:** recent versions of Chrome and Edge use *App-Bound Encryption* and lock their cookie database while the browser is running. For restricted downloads, prefer **Firefox** under `Cookies` (works while open), close Chrome/Edge before downloading, or export a Netscape `cookies.txt` file and select `Cookies: File...`.
 
 ---
 
-## Licença
+## License
 
-Distribuído sob a licença **MIT**. Consulte o arquivo [LICENSE](LICENSE) para mais informações.
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
