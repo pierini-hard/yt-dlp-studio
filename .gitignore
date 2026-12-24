@@ -1,0 +1,15 @@
+# Ambiente virtual e cache Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Binários locais externos (yt-dlp, deno, ffmpeg)
+bin/
+yt-dlp.exe
+
+# Configurações locais do usuário e arquivos temporários
+settings.json
+*.part
+*.ytdl
+*.temp
+*.vtt
