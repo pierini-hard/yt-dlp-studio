@@ -42,7 +42,11 @@ from PySide6.QtWidgets import (
 )
 
 from config import APP_NAME, ICON_PATH, AppSettings
-from theme import DARK_STYLESHEET, apply_windows_dark_titlebar
+from theme import (
+    DARK_STYLESHEET,
+    apply_windows_dark_titlebar,
+    apply_windows_taskbar_identity,
+)
 from ytdlp_service import (
     DownloadRequest,
     DownloadWorker,
@@ -213,7 +217,9 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
-        apply_windows_dark_titlebar(int(self.winId()))
+        hwnd = int(self.winId())
+        apply_windows_dark_titlebar(hwnd)
+        apply_windows_taskbar_identity(hwnd)
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
         self._persist_ui_settings()

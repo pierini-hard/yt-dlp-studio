@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "yt-dlp Studio"
-APP_ID = "ytdlp.studio.desktop.1"
+APP_ID = "ytdlp.studio.app"
 BASE_DIR = Path(__file__).resolve().parent
 SETTINGS_PATH = BASE_DIR / "settings.json"
 ICON_PATH = BASE_DIR / "assets" / "app_icon.ico"

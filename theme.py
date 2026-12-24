@@ -4,7 +4,7 @@ import ctypes
 import ctypes.wintypes
 import sys
 
-from config import BASE_DIR
+from config import APP_ID, APP_NAME, BASE_DIR, ICON_PATH
 
 CHECK_SVG_URI = (BASE_DIR / "assets" / "check.svg").as_posix()
 CHEVRON_SVG_URI = (BASE_DIR / "assets" / "chevron_down.svg").as_posix()
@@ -361,5 +361,151 @@ def apply_windows_dark_titlebar(hwnd: int) -> None:
                 ctypes.byref(dark_mode),
                 ctypes.sizeof(dark_mode),
             )
+    except Exception:
+        pass
+
+
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32),
+        ("Data2", ctypes.c_uint16),
+        ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+
+class _PROPERTYKEY(ctypes.Structure):
+    _fields_ = [
+        ("fmtid", _GUID),
+        ("pid", ctypes.c_uint32),
+    ]
+
+
+class _PROPVARIANT(ctypes.Structure):
+    _fields_ = [
+        ("vt", ctypes.c_ushort),
+        ("wReserved1", ctypes.c_ushort),
+        ("wReserved2", ctypes.c_ushort),
+        ("wReserved3", ctypes.c_ushort),
+        ("pwszVal", ctypes.c_void_p),
+        ("pad", ctypes.c_uint64),
+    ]
+
+
+def apply_windows_taskbar_identity(hwnd: int) -> None:
+    """
+    Configures Win32 IPropertyStore relaunch metadata and native HICON on the HWND
+    so 'Pin to taskbar' pins yt-dlp Studio.exe with its custom icon instead of bare pythonw.exe.
+    """
+    if sys.platform != "win32":
+        return
+
+    # 1. Attach native Win32 HICON directly from app_icon.ico
+    if ICON_PATH.exists():
+        try:
+            user32 = ctypes.windll.user32
+            user32.LoadImageW.argtypes = [
+                ctypes.wintypes.HINSTANCE,
+                ctypes.wintypes.LPCWSTR,
+                ctypes.wintypes.UINT,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.wintypes.UINT,
+            ]
+            user32.LoadImageW.restype = ctypes.wintypes.HANDLE
+            LR_LOADFROMFILE = 0x0010
+            IMAGE_ICON = 1
+            WM_SETICON = 0x0080
+
+            hicon_big = user32.LoadImageW(None, str(ICON_PATH), IMAGE_ICON, 48, 48, LR_LOADFROMFILE)
+            hicon_small = user32.LoadImageW(None, str(ICON_PATH), IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+            if hicon_big:
+                user32.SendMessageW(ctypes.wintypes.HWND(hwnd), WM_SETICON, 1, hicon_big)
+            if hicon_small:
+                user32.SendMessageW(ctypes.wintypes.HWND(hwnd), WM_SETICON, 0, hicon_small)
+        except Exception:
+            pass
+
+    # 2. Populate HWND IPropertyStore relaunch command, icon, display name, and AppUserModelID
+    try:
+        shell32 = ctypes.windll.shell32
+        ole32 = ctypes.windll.ole32
+
+        shell32.SHGetPropertyStoreForWindow.argtypes = [
+            ctypes.wintypes.HWND,
+            ctypes.POINTER(_GUID),
+            ctypes.POINTER(ctypes.c_void_p),
+        ]
+        shell32.SHGetPropertyStoreForWindow.restype = ctypes.c_long
+
+        ole32.CoTaskMemAlloc.argtypes = [ctypes.c_size_t]
+        ole32.CoTaskMemAlloc.restype = ctypes.c_void_p
+        ole32.PropVariantClear.argtypes = [ctypes.POINTER(_PROPVARIANT)]
+        ole32.PropVariantClear.restype = ctypes.c_long
+
+        iid_prop_store = _GUID(
+            0x886D8EEB,
+            0x8CF2,
+            0x4446,
+            (ctypes.c_ubyte * 8)(0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99),
+        )
+        fmtid_app_user_model = _GUID(
+            0x9F4C2855,
+            0x9F79,
+            0x4B39,
+            (ctypes.c_ubyte * 8)(0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3),
+        )
+
+        store_ptr = ctypes.c_void_p()
+        hr = shell32.SHGetPropertyStoreForWindow(
+            ctypes.wintypes.HWND(hwnd),
+            ctypes.byref(iid_prop_store),
+            ctypes.byref(store_ptr),
+        )
+        if hr != 0 or not store_ptr.value:
+            return
+
+        vtable = ctypes.cast(
+            store_ptr, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))
+        ).contents
+        set_value_fn = ctypes.WINFUNCTYPE(
+            ctypes.c_long,
+            ctypes.c_void_p,
+            ctypes.POINTER(_PROPERTYKEY),
+            ctypes.POINTER(_PROPVARIANT),
+        )(vtable[6])
+        commit_fn = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(vtable[7])
+        release_fn = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtable[2])
+
+        pyw = BASE_DIR / ".venv" / "Scripts" / "pythonw.exe"
+        if not pyw.exists():
+            pyw = Path(sys.executable)
+        script = BASE_DIR / "app.pyw"
+        relaunch_cmd = f'"{pyw}" "{script}"'
+        icon_res = f"{ICON_PATH},0"
+
+        props = [
+            (5, APP_ID),            # PKEY_AppUserModel_ID
+            (2, relaunch_cmd),      # PKEY_AppUserModel_RelaunchCommand
+            (3, icon_res),          # PKEY_AppUserModel_RelaunchIconResource
+            (4, APP_NAME),          # PKEY_AppUserModel_RelaunchDisplayNameResource
+        ]
+
+        try:
+            for pid, val in props:
+                pkey = _PROPERTYKEY(fmtid_app_user_model, pid)
+                pv = _PROPVARIANT()
+                raw = (val + "\x00").encode("utf-16-le")
+                buf = ole32.CoTaskMemAlloc(len(raw))
+                if not buf:
+                    continue
+                ctypes.memmove(buf, raw, len(raw))
+                pv.vt = 31  # VT_LPWSTR
+                pv.pwszVal = buf
+                set_value_fn(store_ptr, ctypes.byref(pkey), ctypes.byref(pv))
+                ole32.PropVariantClear(ctypes.byref(pv))
+            commit_fn(store_ptr)
+        finally:
+            release_fn(store_ptr)
     except Exception:
         pass
